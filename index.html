@@ -261,7 +261,7 @@ async function getAll(ep, start, end, tok){
     let r;
     try { r = await fetch(u, {headers:{Authorization:"Bearer " + tok}}); }
     catch (e) { throw {code:"network", ep}; }
-    if (r.status === 401) throw {code:401};
+    if (r.status === 401){ let b = ""; try { b = (await r.text()).slice(0, 200); } catch {} throw {code:401, ep, body:b}; }
     if (r.status === 403) throw {code:403, ep};
     if (r.status === 429) throw {code:429};
     if (!r.ok) throw {code:r.status, ep};
@@ -287,7 +287,7 @@ async function load(){
       $("loadingText").textContent = `Загружаю данные… ${++n} из ${ENDPOINTS.length}`;
     }));
   } catch (e) {
-    if (e.code === 401){ logout(); alertMsg("Срок входа истёк. Пожалуйста, войдите снова."); return; }
+    if (e.code === 401){ logout(); alertMsg("Oura не приняла вход (401). Пожалуйста, войдите снова. Детали: " + (e.ep || "") + " " + (e.body || "")); return; }
     if (e.code === 429){ showOnly("login"); alertMsg("Слишком много запросов к Oura. Подождите несколько минут и попробуйте снова."); return; }
     showOnly("login");
     alertMsg("Не удалось связаться с Oura. Проверьте интернет и попробуйте снова.");
