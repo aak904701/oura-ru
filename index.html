@@ -256,9 +256,11 @@ async function getAll(ep, start, end, tok){
     u.searchParams.set("start_date", start);
     u.searchParams.set("end_date", end);
     if (next) u.searchParams.set("next_token", next);
-    const r = await fetch(u, {headers:{Authorization:"Bearer " + tok}});
+    let r;
+    try { r = await fetch(u, {headers:{Authorization:"Bearer " + tok}}); }
+    catch (e) { throw {code:"network", ep}; }
     if (r.status === 401) throw {code:401};
-    if (r.status === 403) throw {code:403};
+    if (r.status === 403) throw {code:403, ep};
     if (r.status === 429) throw {code:429};
     if (!r.ok) throw {code:r.status, ep};
     const j = await r.json();
@@ -274,12 +276,12 @@ async function load(){
   showOnly("loading"); alertMsg("");
   const today = ymd(new Date());
   const start = addDays(today, -30), end = addDays(today, 1);
-  const res = {};
+  const res = {}, errs = {};
   try {
     let n = 0;
     await Promise.all(ENDPOINTS.map(async ep => {
       try { res[ep] = await getAll(ep, start, end, tok); }
-      catch (e) { if (e.code === 401 || e.code === 429) throw e; res[ep] = []; }
+      catch (e) { if (e.code === 401 || e.code === 429) throw e; res[ep] = []; errs[ep] = e.code ?? "?"; }
       $("loadingText").textContent = `Загружаю данные… ${++n} из ${ENDPOINTS.length}`;
     }));
   } catch (e) {
@@ -292,7 +294,16 @@ async function load(){
   const total = ENDPOINTS.reduce((a, ep) => a + res[ep].length, 0);
   if (!total){
     showOnly("login");
-    alertMsg("Oura не вернула данных. Для колец Gen3 и Ring 4 нужна активная подписка Oura Membership. Также проверьте, что при входе были разрешены все типы данных.");
+    const codes = Object.values(errs);
+    const detail = Object.keys(errs).length ? " Детали: " + Object.entries(errs).map(([k,v]) => k + ": " + v).join(", ") : "";
+    if (codes.length === ENDPOINTS.length && codes.every(c => c === "network"))
+      alertMsg("Браузер не смог получить данные от Oura (запрос заблокирован)." + detail);
+    else if (codes.length && codes.every(c => c === 403))
+      alertMsg("Oura отказала в доступе (403). Нужна активная подписка Oura Membership, а при входе — разрешение всех типов данных." + detail);
+    else if (!codes.length)
+      alertMsg("Oura ответила, но за последние 30 дней данных нет. Откройте приложение Oura, чтобы кольцо синхронизировалось, и нажмите «Войти через Oura» снова.");
+    else
+      alertMsg("Не удалось загрузить данные." + detail);
     return;
   }
   D = res; demo = false;
@@ -533,7 +544,11 @@ $("redirectShow").textContent = REDIRECT;
 $("clientIdInput").value = clientId();
 if (CLIENT_ID) $("setupBox").classList.add("hidden");
 handleRedirect();
-if (token()) load(); else showOnly("login");
+if (new URLSearchParams(location.search).has("diag")){
+  showOnly("login");
+  fetch(API + "personal_info").then(r => alertMsg("Проверка связи: Oura ответила, статус " + r.status + " (запросы из браузера разрешены)."))
+    .catch(e => alertMsg("Проверка связи: запрос заблокирован браузером — " + e));
+} else if (token()) load(); else showOnly("login");
 }
 </script>
 </body>
