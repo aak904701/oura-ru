@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Oura по-русски</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Oura RU">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e1320">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%230e1320'/%3E%3Ccircle cx='90' cy='90' r='52' fill='none' stroke='%23e8c27a' stroke-width='16'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e1320;--card:#161d2e;--card2:#1d2639;--ink:#eef1f7;--mute:#9aa6bd;--line:#2a3550;--gold:#e8c27a;--good:#7fd6a4;--ok:#8fb8ff;--warn:#f2a36b;--sleep:#8fb8ff;--ready:#e8c27a;--act:#7fd6a4}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,-apple-system,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:26px;line-height:1.1;margin:0}
+h2{font-size:21px;margin:28px 0 12px}
+h3{font-size:17px;margin:0 0 8px}
+p{margin:0 0 10px}
+.mute{color:var(--mute)}
+.small{font-size:14px}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:14px;padding:12px 18px;min-height:48px;background:var(--gold);color:#1a1405;cursor:pointer}
+button.ghost{background:var(--card2);color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+input{font:inherit;font-size:16px;width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--ink)}
+.card{background:var(--card);border-radius:20px;padding:18px;margin-bottom:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.between{justify-content:space-between}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.stat{background:var(--card2);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:22px;line-height:1.2}
+.stat span{font-size:14px;color:var(--mute)}
+.hidden{display:none!important}
+#rings{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#rings .card{padding:12px 6px}
+#rings svg{width:100%;max-width:112px;height:auto}
+@media(max-width:420px){#rings .card div:nth-of-type(1){font-size:15px!important}}
+.msg{background:#3a2516;border-left:4px solid var(--warn);padding:12px 14px;border-radius:12px;margin:12px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<header class="row between" style="margin:8px 0 16px">
+  <h1>Oura по-русски</h1>
+  <div class="row" id="topBtns" hidden>
+    <button class="ghost" id="refreshBtn" aria-label="Обновить данные">Обновить</button>
+    <button class="ghost" id="logoutBtn">Выйти</button>
+  </div>
+</header>
+
+<div id="alert" class="msg hidden" role="alert"></div>
+
+<!-- ВХОД -->
+<section id="login" class="hidden">
+  <div class="card">
+    <h2 style="margin-top:0">Ваши данные с кольца Oura — на русском</h2>
+    <p>Эта страница показывает сон, готовность, активность, пульс и другие показатели из вашего аккаунта Oura с понятными пояснениями на русском языке.</p>
+    <p class="mute small">Данные загружаются напрямую из Oura на ваш телефон и никуда больше не отправляются. Вход действует 30 дней, затем нужно войти снова.</p>
+    <div class="row" style="margin-top:14px">
+      <button id="loginBtn">Войти через Oura</button>
+      <button class="ghost" id="demoBtn">Посмотреть пример</button>
+    </div>
+  </div>
+  <details class="card" id="setupBox">
+    <summary style="cursor:pointer;font-weight:700">Настройка (для того, кто устанавливает)</summary>
+    <p class="small" style="margin-top:10px">Вставьте Client ID приложения, зарегистрированного на cloud.ouraring.com. Адрес возврата (Redirect URI) должен быть точно таким:</p>
+    <p class="small"><code id="redirectShow"></code></p>
+    <label for="clientIdInput" class="small">Client ID</label>
+    <input id="clientIdInput" autocomplete="off" spellcheck="false">
+    <div class="row" style="margin-top:10px"><button class="ghost" id="saveClientBtn">Сохранить</button></div>
+  </details>
+</section>
+
+<!-- ЗАГРУЗКА -->
+<section id="loading" class="hidden card"><p id="loadingText">Загружаю данные…</p></section>
+
+<!-- ДАННЫЕ -->
+<section id="app" class="hidden">
+  <p id="demoNote" class="small mute hidden">Это пример с вымышленными данными. Чтобы увидеть свои, нажмите «Выйти» и войдите через Oura.</p>
+
+  <div class="card row between" style="position:sticky;top:6px;z-index:2">
+    <button class="ghost" id="prevDay" aria-label="Предыдущий день">‹</button>
+    <div style="text-align:center"><b id="dayLabel"></b><div class="small mute" id="dayHint"></div></div>
+    <button class="ghost" id="nextDay" aria-label="Следующий день">›</button>
+  </div>
+
+  <div class="grid" id="rings"></div>
+
+  <h2>Сон</h2>
+  <div id="sleepBox"></div>
+
+  <h2>Готовность</h2>
+  <div id="readyBox"></div>
+
+  <h2>Активность</h2>
+  <div id="actBox"></div>
+
+  <h2>Организм</h2>
+  <div id="bodyBox"></div>
+
+  <h2>Тренировки</h2>
+  <div id="workBox"></div>
+
+  <h2>За последние 30 дней</h2>
+  <div id="trends"></div>
+
+  <h2>Что означают оценки</h2>
+  <div class="card small">
+    <p><b style="color:var(--good)">85–100 — отлично.</b> Организм хорошо восстановлен.</p>
+    <p><b style="color:var(--ok)">70–84 — хорошо.</b> Обычный уровень.</p>
+    <p><b style="color:var(--warn)">Ниже 70 — обратите внимание.</b> Возможно, стоит больше отдыхать.</p>
+    <p class="mute" style="margin:0">Оценки Oura — это показатели самочувствия, а не медицинский диагноз. При вопросах о здоровье обращайтесь к врачу.</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+{
+/* ====== НАСТРОЙКА ======
+   Вставьте сюда Client ID вашего приложения Oura (не секрет, можно публиковать).
+   Либо оставьте пустым и введите его на странице в разделе «Настройка». */
+const CLIENT_ID = "";
+const SCOPES = "personal daily heartrate workout session spo2";
+/* ======================= */
+
+const API = "https://api.ouraring.com/v2/usercollection/";
+const REDIRECT = location.origin + location.pathname;
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch {} },
+  del(k){ try { localStorage.removeItem(k); } catch {} }
+};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------- даты ---------- */
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const parseDay = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
+const addDays = (s, n) => { const d = parseDay(s); d.setDate(d.getDate()+n); return ymd(d); };
+const fmtDay = s => parseDay(s).toLocaleDateString("ru-RU", {weekday:"long", day:"numeric", month:"long"});
+const fmtShort = s => parseDay(s).toLocaleDateString("ru-RU", {day:"numeric", month:"short"});
+const fmtTime = iso => iso ? new Date(iso).toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit"}) : "—";
+const dur = sec => { if (sec == null) return "—"; const m = Math.round(sec/60); const h = Math.floor(m/60); return h ? `${h} ч ${m%60} мин` : `${m} мин`; };
+const num = (v, d=0) => v == null ? "—" : Number(v).toLocaleString("ru-RU", {maximumFractionDigits:d, minimumFractionDigits:d});
+
+/* ---------- словарь ---------- */
+const band = s => s == null ? {t:"нет данных", c:"var(--mute)"} : s >= 85 ? {t:"Отлично", c:"var(--good)"} : s >= 70 ? {t:"Хорошо", c:"var(--ok)"} : {t:"Обратите внимание", c:"var(--warn)"};
+
+const SLEEP_C = {
+  total_sleep: ["Общий сон", "Сколько вы спали за ночь. Большинству взрослых нужно 7–9 часов."],
+  efficiency: ["Эффективность", "Какая доля времени в постели прошла во сне."],
+  restfulness: ["Спокойствие сна", "Насколько мало было пробуждений и ворочаний."],
+  rem_sleep: ["Быстрый сон (REM)", "Фаза сновидений, важна для памяти и настроения."],
+  deep_sleep: ["Глубокий сон", "Самая восстанавливающая фаза для тела."],
+  latency: ["Засыпание", "Как быстро вы уснули. Идеально — за 15–20 минут."],
+  timing: ["Время сна", "Совпадает ли сон с естественным ночным ритмом (середина сна около 2–3 часов ночи)."]
+};
+const READY_C = {
+  previous_night: ["Прошлая ночь", "Насколько хорошо вы спали прошлой ночью."],
+  sleep_balance: ["Баланс сна", "Достаточно ли сна за последние две недели."],
+  previous_day_activity: ["Активность вчера", "Не было ли вчера слишком мало или слишком много нагрузки."],
+  activity_balance: ["Баланс активности", "Соотношение нагрузки и отдыха за последние две недели."],
+  body_temperature: ["Температура тела", "Отклонение от вашей обычной температуры во сне."],
+  resting_heart_rate: ["Пульс в покое", "Низкий и стабильный пульс ночью — признак восстановления."],
+  hrv_balance: ["Баланс ВСР", "Вариабельность сердечного ритма по сравнению с вашей нормой. Выше — обычно лучше."],
+  recovery_index: ["Индекс восстановления", "Как быстро пульс успокоился ночью."],
+  sleep_regularity: ["Регулярность сна", "Насколько постоянно время отхода ко сну и подъёма."]
+};
+const ACT_C = {
+  stay_active: ["Не засиживаться", "Сколько времени вы провели в движении, а не сидя."],
+  move_every_hour: ["Двигаться каждый час", "Были ли долгие периоды без движения в течение дня."],
+  meet_daily_targets: ["Дневные цели", "Как часто за неделю вы выполняли дневную цель активности."],
+  training_frequency: ["Частота тренировок", "Сколько раз за неделю была интенсивная нагрузка."],
+  training_volume: ["Объём тренировок", "Общий объём нагрузки за неделю."],
+  recovery_time: ["Время на восстановление", "Были ли дни лёгкой активности для отдыха."]
+};
+const STRESS = {restored:"Восстановление", normal:"Обычный день", stressful:"Напряжённый день"};
+const RESIL = {limited:"Ограниченная", adequate:"Достаточная", solid:"Хорошая", strong:"Высокая", exceptional:"Исключительная"};
+const SLEEP_TYPE = {long_sleep:"Основной сон", sleep:"Сон", late_nap:"Поздний дневной сон", rest:"Отдых", deleted:"Удалено"};
+const WORK = {walking:"Ходьба", running:"Бег", cycling:"Велосипед", swimming:"Плавание", strength_training:"Силовая тренировка", yoga:"Йога", hiking:"Поход", dancing:"Танцы", elliptical:"Эллипс", rowing:"Гребля", pilates:"Пилатес", tennis:"Теннис", other:"Другое", housework:"Домашние дела", gardening:"Работа в саду", stretching:"Растяжка", hiit:"Интервальная тренировка"};
+const INTENS = {easy:"лёгкая", moderate:"средняя", hard:"высокая"};
+
+/* ---------- состояние ---------- */
+let D = null;     // данные по эндпоинтам
+let day = null;   // выбранный день
+let demo = false;
+
+function showOnly(id){
+  for (const s of ["login","loading","app"]) $(s).classList.toggle("hidden", s !== id);
+  $("topBtns").hidden = id !== "app";
+}
+function alertMsg(t){ const a = $("alert"); a.textContent = t || ""; a.classList.toggle("hidden", !t); }
+function clientId(){ return CLIENT_ID || store.get("oura_client_id") || ""; }
+
+/* ---------- вход ---------- */
+function login(){
+  const id = clientId();
+  if (!id){ $("setupBox").open = true; alertMsg("Сначала нужно указать Client ID в разделе «Настройка»."); return; }
+  const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+  store.set("oura_state", state);
+  const u = new URL("https://cloud.ouraring.com/oauth/authorize");
+  u.searchParams.set("response_type", "token");
+  u.searchParams.set("client_id", id);
+  u.searchParams.set("redirect_uri", REDIRECT);
+  u.searchParams.set("scope", SCOPES);
+  u.searchParams.set("state", state);
+  location.href = u.toString();
+}
+function handleRedirect(){
+  const q = new URLSearchParams(location.search);
+  const h = new URLSearchParams(location.hash.slice(1));
+  const err = q.get("error") || h.get("error");
+  if (err){
+    history.replaceState(null, "", REDIRECT);
+    alertMsg(err === "access_denied" ? "Доступ не был разрешён. Попробуйте войти ещё раз и нажмите «Разрешить»." : "Ошибка входа: " + err);
+    return;
+  }
+  const tok = h.get("access_token");
+  if (!tok) return;
+  history.replaceState(null, "", REDIRECT);
+  const saved = store.get("oura_state");
+  if (saved && h.get("state") !== saved){ alertMsg("Ошибка безопасности при входе. Попробуйте ещё раз."); return; }
+  store.del("oura_state");
+  const exp = Date.now() + (Number(h.get("expires_in")) || 2592000) * 1000;
+  store.set("oura_token", tok);
+  store.set("oura_exp", String(exp));
+}
+function token(){
+  const t = store.get("oura_token"), e = Number(store.get("oura_exp") || 0);
+  if (!t) return null;
+  if (e && Date.now() > e){ store.del("oura_token"); return null; }
+  return t;
+}
+function logout(){
+  store.del("oura_token"); store.del("oura_exp");
+  demo = false; D = null; alertMsg("");
+  showOnly("login");
+}
+
+/* ---------- загрузка ---------- */
+const ENDPOINTS = ["daily_sleep","daily_readiness","daily_activity","sleep","daily_spo2","daily_stress","daily_resilience","workout"];
+
+async function getAll(ep, start, end, tok){
+  let out = [], next = null, guard = 0;
+  do {
+    const u = new URL(API + ep);
+    u.searchParams.set("start_date", start);
+    u.searchParams.set("end_date", end);
+    if (next) u.searchParams.set("next_token", next);
+    const r = await fetch(u, {headers:{Authorization:"Bearer " + tok}});
+    if (r.status === 401) throw {code:401};
+    if (r.status === 403) throw {code:403};
+    if (r.status === 429) throw {code:429};
+    if (!r.ok) throw {code:r.status, ep};
+    const j = await r.json();
+    out = out.concat(j.data || []);
+    next = j.next_token;
+  } while (next && ++guard < 10);
+  return out;
+}
+
+async function load(){
+  const tok = token();
+  if (!tok){ showOnly("login"); return; }
+  showOnly("loading"); alertMsg("");
+  const today = ymd(new Date());
+  const start = addDays(today, -30), end = addDays(today, 1);
+  const res = {};
+  try {
+    let n = 0;
+    await Promise.all(ENDPOINTS.map(async ep => {
+      try { res[ep] = await getAll(ep, start, end, tok); }
+      catch (e) { if (e.code === 401 || e.code === 429) throw e; res[ep] = []; }
+      $("loadingText").textContent = `Загружаю данные… ${++n} из ${ENDPOINTS.length}`;
+    }));
+  } catch (e) {
+    if (e.code === 401){ logout(); alertMsg("Срок входа истёк. Пожалуйста, войдите снова."); return; }
+    if (e.code === 429){ showOnly("login"); alertMsg("Слишком много запросов к Oura. Подождите несколько минут и попробуйте снова."); return; }
+    showOnly("login");
+    alertMsg("Не удалось связаться с Oura. Проверьте интернет и попробуйте снова.");
+    return;
+  }
+  const total = ENDPOINTS.reduce((a, ep) => a + res[ep].length, 0);
+  if (!total){
+    showOnly("login");
+    alertMsg("Oura не вернула данных. Для колец Gen3 и Ring 4 нужна активная подписка Oura Membership. Также проверьте, что при входе были разрешены все типы данных.");
+    return;
+  }
+  D = res; demo = false;
+  start_app();
+}
+
+function start_app(){
+  $("demoNote").classList.toggle("hidden", !demo);
+  const days = new Set([...D.daily_sleep, ...D.daily_readiness, ...D.daily_activity].map(x => x.day));
+  const today = ymd(new Date());
+  day = days.has(today) ? today : [...days].sort().pop() || today;
+  showOnly("app");
+  render();
+}
+
+/* ---------- отрисовка ---------- */
+const byDay = (ep, d) => (D[ep] || []).find(x => x.day === d);
+const mainSleep = d => {
+  const list = (D.sleep || []).filter(x => x.day === d);
+  return list.find(x => x.type === "long_sleep") || list.sort((a,b) => (b.total_sleep_duration||0) - (a.total_sleep_duration||0))[0];
+};
+
+function ring(label, score, color){
+  const b = band(score), p = score == null ? 0 : Math.max(0, Math.min(100, score));
+  const C = 2 * Math.PI * 42;
+  return `<div class="card" style="text-align:center;margin:0">
+    <svg viewBox="0 0 100 100" width="112" height="112" role="img" aria-label="${label}: ${score ?? "нет данных"}">
+      <circle cx="50" cy="50" r="42" fill="none" stroke="var(--card2)" stroke-width="9"/>
+      <circle cx="50" cy="50" r="42" fill="none" stroke="${color}" stroke-width="9" stroke-linecap="round"
+        stroke-dasharray="${C*p/100} ${C}" transform="rotate(-90 50 50)"/>
+      <text x="50" y="57" text-anchor="middle" font-size="26" font-weight="800" fill="var(--ink)">${score ?? "—"}</text>
+    </svg>
+    <div style="font-weight:700;font-size:18px">${label}</div>
+    <div class="small" style="color:${b.c}">${b.t}</div>
+  </div>`;
+}
+
+function contribs(obj, dict){
+  if (!obj) return "";
+  const rows = Object.keys(dict).filter(k => obj[k] != null).map(k => {
+    const v = obj[k], b = band(v);
+    return `<div style="margin:12px 0">
+      <div class="row between"><b>${dict[k][0]}</b><span style="color:${b.c};font-weight:700">${v}</span></div>
+      <div style="height:8px;background:var(--card2);border-radius:6px;margin:6px 0"><div style="height:100%;width:${v}%;background:${b.c};border-radius:6px"></div></div>
+      <div class="small mute">${dict[k][1]}</div>
+    </div>`;
+  }).join("");
+  return rows ? `<div class="card"><h3>Из чего складывается оценка</h3>${rows}</div>` : "";
+}
+const stat = (v, label) => `<div class="stat"><b>${v}</b><span>${label}</span></div>`;
+const empty = t => `<div class="card mute">${t}</div>`;
+
+function renderSleep(){
+  const ds = byDay("daily_sleep", day), s = mainSleep(day);
+  if (!ds && !s) return empty("Нет данных о сне за этот день. Возможно, кольцо ещё не синхронизировалось — откройте приложение Oura.");
+  let h = "";
+  if (s){
+    const tot = s.total_sleep_duration || 0;
+    const parts = [["deep_sleep_duration","Глубокий","#5b7cff"],["rem_sleep_duration","Быстрый (REM)","#9fb8ff"],["light_sleep_duration","Лёгкий","#c9d6f5"],["awake_time","Бодрствование","#f2a36b"]];
+    const all = parts.reduce((a,p) => a + (s[p[0]]||0), 0) || 1;
+    h += `<div class="card">
+      <div class="row between"><h3 style="margin:0">${SLEEP_TYPE[s.type] || "Сон"}</h3><span class="mute small">${fmtTime(s.bedtime_start)} – ${fmtTime(s.bedtime_end)}</span></div>
+      <p style="font-size:30px;font-weight:800;margin:8px 0">${dur(tot)}</p>
+      <div style="display:flex;height:16px;border-radius:8px;overflow:hidden;margin:8px 0 10px" aria-hidden="true">
+        ${parts.map(p => `<div style="width:${(s[p[0]]||0)/all*100}%;background:${p[2]}"></div>`).join("")}
+      </div>
+      <div class="grid">${parts.map(p => `<div class="stat"><b>${dur(s[p[0]])}</b><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${p[2]};margin-right:6px"></i>${p[1]}</span></div>`).join("")}</div>
+    </div>
+    <div class="card"><div class="grid">
+      ${stat(dur(s.time_in_bed), "Время в постели")}
+      ${stat(s.efficiency != null ? s.efficiency + "%" : "—", "Эффективность сна")}
+      ${stat(dur(s.latency), "Засыпание")}
+      ${stat(num(s.lowest_heart_rate) + " уд/мин", "Самый низкий пульс")}
+      ${stat(num(s.average_heart_rate) + " уд/мин", "Средний пульс")}
+      ${stat(num(s.average_hrv) + " мс", "Средняя ВСР")}
+      ${stat(num(s.average_breath, 1) + " в мин", "Частота дыхания")}
+    </div></div>`;
+  }
+  if (ds) h += contribs(ds.contributors, SLEEP_C);
+  return h;
+}
+
+function renderReady(){
+  const r = byDay("daily_readiness", day);
+  if (!r) return empty("Нет данных о готовности за этот день.");
+  const t = r.temperature_deviation;
+  const tTxt = t == null ? "—" : (t > 0 ? "+" : "") + num(t, 1) + " °C";
+  return `<div class="card"><div class="grid">
+      ${stat(tTxt, "Отклонение температуры от нормы")}
+      ${stat(r.temperature_trend_deviation == null ? "—" : (r.temperature_trend_deviation > 0 ? "+" : "") + num(r.temperature_trend_deviation, 1) + " °C", "Тренд температуры")}
+    </div>
+    <p class="small mute" style="margin:10px 0 0">Небольшие колебания (до ±0,5 °C) — норма. Заметный рост может быть признаком усталости, начала болезни или цикла.</p>
+  </div>` + contribs(r.contributors, READY_C);
+}
+
+function renderAct(){
+  const a = byDay("daily_activity", day);
+  if (!a) return empty("Нет данных об активности за этот день.");
+  const tgt = a.target_calories ? Math.min(100, (a.active_calories||0) / a.target_calories * 100) : null;
+  return `<div class="card">
+      <p style="font-size:30px;font-weight:800;margin:0">${num(a.steps)} <span style="font-size:17px" class="mute">шагов</span></p>
+      ${tgt != null ? `<div class="small mute" style="margin-top:8px">Цель по активным калориям: ${num(a.active_calories)} из ${num(a.target_calories)}</div>
+      <div style="height:10px;background:var(--card2);border-radius:6px;margin:6px 0 12px"><div style="height:100%;width:${tgt}%;background:var(--act);border-radius:6px"></div></div>` : ""}
+      <div class="grid">
+        ${stat(num((a.equivalent_walking_distance||0)/1000, 1) + " км", "Пройдено (эквивалент)")}
+        ${stat(num(a.active_calories) + " ккал", "Активные калории")}
+        ${stat(num(a.total_calories) + " ккал", "Всего калорий")}
+        ${stat(dur(a.high_activity_time), "Высокая активность")}
+        ${stat(dur(a.medium_activity_time), "Средняя активность")}
+        ${stat(dur(a.low_activity_time), "Лёгкая активность")}
+        ${stat(dur(a.sedentary_time), "Сидя")}
+        ${stat(num(a.inactivity_alerts), "Напоминаний подвигаться")}
+      </div>
+    </div>` + contribs(a.contributors, ACT_C);
+}
+
+function renderBody(){
+  const o = byDay("daily_spo2", day), st = byDay("daily_stress", day), rs = byDay("daily_resilience", day);
+  if (!o && !st && !rs) return empty("Нет дополнительных данных за этот день.");
+  let cells = "";
+  if (o){
+    cells += stat(o.spo2_percentage?.average != null ? num(o.spo2_percentage.average, 1) + "%" : "—", "Кислород в крови (SpO₂) ночью");
+    if (o.breathing_disturbance_index != null) cells += stat(num(o.breathing_disturbance_index), "Индекс нарушений дыхания");
+  }
+  if (st){
+    cells += stat(STRESS[st.day_summary] || "—", "Итог дня по стрессу");
+    cells += stat(dur(st.stress_high), "Время высокого стресса");
+    cells += stat(dur(st.recovery_high), "Время восстановления");
+  }
+  if (rs) cells += stat(RESIL[rs.level] || "—", "Устойчивость к стрессу");
+  return `<div class="card"><div class="grid">${cells}</div>
+    <p class="small mute" style="margin:10px 0 0">Нормальный уровень кислорода во сне обычно 95–100%. Если показатели часто ниже — стоит обсудить с врачом.</p></div>`;
+}
+
+function renderWork(){
+  const w = (D.workout || []).filter(x => x.day === day);
+  if (!w.length) return empty("Тренировок за этот день не записано.");
+  return w.map(x => `<div class="card row between">
+    <div><b>${WORK[x.activity] || esc(x.activity)}</b><div class="small mute">${fmtTime(x.start_datetime)} – ${fmtTime(x.end_datetime)}${x.intensity ? " · интенсивность " + (INTENS[x.intensity] || esc(x.intensity)) : ""}</div></div>
+    <div style="text-align:right"><b>${num(x.calories)} ккал</b>${x.distance ? `<div class="small mute">${num(x.distance/1000, 1)} км</div>` : ""}</div>
+  </div>`).join("");
+}
+
+function bars(title, unit, series, color, fmt = v => num(v)){
+  const vals = series.filter(p => p.v != null);
+  if (!vals.length) return "";
+  const max = Math.max(...vals.map(p => p.v)), min = Math.min(...vals.map(p => p.v));
+  const avg = vals.reduce((a,p) => a + p.v, 0) / vals.length;
+  const lo = unit === "score" ? 0 : Math.max(0, min - (max - min) * 0.6);
+  const cols = series.map(p => {
+    const hgt = p.v == null ? 0 : 8 + (p.v - lo) / ((max - lo) || 1) * 92;
+    const sel = p.d === day;
+    return `<button class="bar" data-day="${p.d}" title="${fmtShort(p.d)}: ${p.v == null ? "нет данных" : fmt(p.v)}" aria-label="${fmtShort(p.d)}: ${p.v == null ? "нет данных" : fmt(p.v)}"
+      style="flex:1;min-height:0;height:100%;padding:0;background:none;border-radius:3px;display:flex;align-items:flex-end;outline-offset:0">
+      <span style="display:block;width:100%;height:${hgt}%;background:${color};opacity:${sel ? 1 : .45};border-radius:3px"></span></button>`;
+  }).join("");
+  const last = vals[vals.length - 1];
+  return `<div class="card">
+    <div class="row between"><h3 style="margin:0">${title}</h3><span class="small mute">среднее ${fmt(avg)}</span></div>
+    <div style="display:flex;gap:3px;height:110px;margin-top:12px">${cols}</div>
+    <div class="row between small mute" style="margin-top:6px"><span>${fmtShort(series[0].d)}</span><span>последнее: ${fmt(last.v)}</span><span>${fmtShort(series[series.length-1].d)}</span></div>
+  </div>`;
+}
+
+function renderTrends(){
+  const today = ymd(new Date());
+  const ds = []; for (let i = 29; i >= 0; i--) ds.push(addDays(today, -i));
+  const s = (ep, f) => ds.map(d => { const x = byDay(ep, d); return {d, v: x ? f(x) : null}; });
+  const sl = f => ds.map(d => { const x = mainSleep(d); return {d, v: x ? f(x) : null}; });
+  return [
+    bars("Оценка сна", "score", s("daily_sleep", x => x.score), "var(--sleep)"),
+    bars("Оценка готовности", "score", s("daily_readiness", x => x.score), "var(--ready)"),
+    bars("Оценка активности", "score", s("daily_activity", x => x.score), "var(--act)"),
+    bars("Длительность сна", "h", sl(x => x.total_sleep_duration ? x.total_sleep_duration / 3600 : null), "var(--sleep)", v => num(v, 1) + " ч"),
+    bars("Шаги", "n", s("daily_activity", x => x.steps), "var(--act)"),
+    bars("Вариабельность пульса (ВСР) ночью", "ms", sl(x => x.average_hrv), "var(--ready)", v => num(v) + " мс"),
+    bars("Самый низкий пульс ночью", "bpm", sl(x => x.lowest_heart_rate), "#f28b8b", v => num(v) + " уд/мин")
+  ].join("") || empty("Пока недостаточно данных для графиков.");
+}
+
+function render(){
+  const today = ymd(new Date());
+  $("dayLabel").textContent = fmtDay(day).replace(/^./, c => c.toUpperCase());
+  $("dayHint").textContent = day === today ? "сегодня" : day === addDays(today, -1) ? "вчера" : "";
+  $("nextDay").disabled = day >= today;
+  $("nextDay").style.opacity = day >= today ? .35 : 1;
+  $("rings").innerHTML =
+    ring("Сон", byDay("daily_sleep", day)?.score, "var(--sleep)") +
+    ring("Готовность", byDay("daily_readiness", day)?.score, "var(--ready)") +
+    ring("Активность", byDay("daily_activity", day)?.score, "var(--act)");
+  $("sleepBox").innerHTML = renderSleep();
+  $("readyBox").innerHTML = renderReady();
+  $("actBox").innerHTML = renderAct();
+  $("bodyBox").innerHTML = renderBody();
+  $("workBox").innerHTML = renderWork();
+  $("trends").innerHTML = renderTrends();
+}
+
+/* ---------- пример с вымышленными данными ---------- */
+function makeDemo(){
+  const today = ymd(new Date());
+  const r = (a, b) => Math.round(a + Math.random() * (b - a));
+  const o = {daily_sleep:[], daily_readiness:[], daily_activity:[], sleep:[], daily_spo2:[], daily_stress:[], daily_resilience:[], workout:[]};
+  const c = keys => Object.fromEntries(keys.map(k => [k, r(60, 98)]));
+  for (let i = 29; i >= 0; i--){
+    const d = addDays(today, -i);
+    const bed = parseDay(addDays(d, -1)); bed.setHours(23, r(0, 50));
+    const tot = r(21600, 29500), deep = r(3600, 6000), rem = r(4500, 7200), awake = r(1200, 3600);
+    const end = new Date(bed.getTime() + (tot + awake) * 1000);
+    o.daily_sleep.push({day:d, score:r(62, 92), contributors:c(Object.keys(SLEEP_C))});
+    o.daily_readiness.push({day:d, score:r(60, 94), temperature_deviation:(Math.random() - .5) * .8, temperature_trend_deviation:(Math.random() - .5) * .4, contributors:c(Object.keys(READY_C).filter(k => k !== "sleep_regularity"))});
+    const steps = r(3500, 13000);
+    o.daily_activity.push({day:d, score:r(60, 97), steps, equivalent_walking_distance:steps * .78, active_calories:r(180, 650), target_calories:450, total_calories:r(1900, 2600), high_activity_time:r(0, 1800), medium_activity_time:r(600, 3600), low_activity_time:r(7200, 18000), sedentary_time:r(18000, 32000), inactivity_alerts:r(0, 3), contributors:c(Object.keys(ACT_C))});
+    o.sleep.push({day:d, type:"long_sleep", bedtime_start:bed.toISOString(), bedtime_end:end.toISOString(), total_sleep_duration:tot, deep_sleep_duration:deep, rem_sleep_duration:rem, light_sleep_duration:tot - deep - rem, awake_time:awake, time_in_bed:tot + awake, efficiency:Math.round(tot / (tot + awake) * 100), latency:r(300, 1500), lowest_heart_rate:r(48, 58), average_heart_rate:r(55, 65), average_hrv:r(28, 60), average_breath:13 + Math.random() * 3});
+    o.daily_spo2.push({day:d, spo2_percentage:{average:95 + Math.random() * 3.5}, breathing_disturbance_index:r(1, 9)});
+    o.daily_stress.push({day:d, stress_high:r(0, 7200), recovery_high:r(1800, 10800), day_summary:["restored","normal","stressful"][r(0, 2)]});
+    o.daily_resilience.push({day:d, level:["adequate","solid","strong"][r(0, 2)]});
+    if (i % 3 === 0){ const ws = parseDay(d); ws.setHours(18, 0); o.workout.push({day:d, activity:["walking","cycling","yoga"][r(0, 2)], intensity:"moderate", calories:r(120, 400), distance:r(2000, 9000), start_datetime:ws.toISOString(), end_datetime:new Date(ws.getTime() + r(1800, 4200) * 1000).toISOString()}); }
+  }
+  return o;
+}
+
+/* ---------- события ---------- */
+$("loginBtn").addEventListener("click", login);
+$("demoBtn").addEventListener("click", () => { D = makeDemo(); demo = true; alertMsg(""); start_app(); });
+$("logoutBtn").addEventListener("click", logout);
+$("refreshBtn").addEventListener("click", () => demo ? (D = makeDemo(), render()) : load());
+$("prevDay").addEventListener("click", () => { day = addDays(day, -1); render(); });
+$("nextDay").addEventListener("click", () => { if (day < ymd(new Date())){ day = addDays(day, 1); render(); } });
+$("trends").addEventListener("click", e => { const b = e.target.closest(".bar"); if (b){ day = b.dataset.day; render(); scrollTo({top:0, behavior:"smooth"}); } });
+$("saveClientBtn").addEventListener("click", () => {
+  const v = $("clientIdInput").value.trim();
+  if (v){ store.set("oura_client_id", v); alertMsg(""); $("setupBox").open = false; }
+});
+
+/* ---------- старт ---------- */
+$("redirectShow").textContent = REDIRECT;
+$("clientIdInput").value = clientId();
+if (CLIENT_ID) $("setupBox").classList.add("hidden");
+handleRedirect();
+if (token()) load(); else showOnly("login");
+}
+</script>
+</body>
+</html>
