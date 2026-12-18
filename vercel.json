@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/oura-api/:path*", "destination": "https://api.ouraring.com/:path*" }
+  ]
+}

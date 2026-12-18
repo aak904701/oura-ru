@@ -63,7 +63,7 @@ input{font:inherit;font-size:16px;width:100%;padding:12px;border-radius:12px;bor
   <div class="card">
     <h2 style="margin-top:0">Ваши данные с кольца Oura — на русском</h2>
     <p>Эта страница показывает сон, готовность, активность, пульс и другие показатели из вашего аккаунта Oura с понятными пояснениями на русском языке.</p>
-    <p class="mute small">Данные загружаются напрямую из Oura на ваш телефон и никуда больше не отправляются. Вход действует 30 дней, затем нужно войти снова.</p>
+    <p class="mute small">Данные передаются из Oura на ваш телефон через хостинг этой страницы и нигде не сохраняются. Вход действует 30 дней, затем нужно войти снова.</p>
     <div class="row" style="margin-top:14px">
       <button id="loginBtn">Войти через Oura</button>
       <button class="ghost" id="demoBtn">Посмотреть пример</button>
@@ -132,7 +132,9 @@ const CLIENT_ID = "243185ad-a71f-4e95-bcaa-7d1d67658b3c";
 const SCOPES = "personal daily heartrate workout session spo2";
 /* ======================= */
 
-const API = "https://api.ouraring.com/v2/usercollection/";
+// On GitHub Pages the browser blocks direct calls to Oura, so the page is hosted on Netlify/Vercel,
+// which relay /oura-api/... to api.ouraring.com from the page's own domain.
+const API = (location.hostname.endsWith("github.io") ? "https://api.ouraring.com" : location.origin + "/oura-api") + "/v2/usercollection/";
 const REDIRECT = location.origin + location.pathname;
 const $ = id => document.getElementById(id);
 const store = {

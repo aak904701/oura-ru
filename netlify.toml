@@ -1,0 +1,6 @@
+# Relay: the page calls /oura-api/... on its own domain; Netlify forwards it to the Oura API.
+[[redirects]]
+  from = "/oura-api/*"
+  to = "https://api.ouraring.com/:splat"
+  status = 200
+  force = true
