@@ -129,7 +129,7 @@ input{font:inherit;font-size:16px;width:100%;padding:12px;border-radius:12px;bor
    Вставьте сюда Client ID вашего приложения Oura (не секрет, можно публиковать).
    Либо оставьте пустым и введите его на странице в разделе «Настройка». */
 const CLIENT_ID = "243185ad-a71f-4e95-bcaa-7d1d67658b3c";
-const SCOPES = "personal daily heartrate workout session spo2";
+const SCOPES = "personal daily heartrate workout session spo2 stress";
 /* ======================= */
 
 // On GitHub Pages the browser blocks direct calls to Oura, so the page is hosted on Netlify/Vercel,
@@ -283,7 +283,11 @@ async function load(){
     let n = 0;
     await Promise.all(ENDPOINTS.map(async ep => {
       try { res[ep] = await getAll(ep, start, end, tok); }
-      catch (e) { if (e.code === 401 || e.code === 429) throw e; res[ep] = []; errs[ep] = e.code ?? "?"; }
+      catch (e) {
+        if (e.code === 401 && /scope/i.test(e.body || "")) { res[ep] = []; errs[ep] = "scope"; }
+        else if (e.code === 401 || e.code === 429) throw e;
+        else { res[ep] = []; errs[ep] = e.code ?? "?"; }
+      }
       $("loadingText").textContent = `Загружаю данные… ${++n} из ${ENDPOINTS.length}`;
     }));
   } catch (e) {
